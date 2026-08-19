@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>주사위 세 개 굴리기</title>
+<style>
+  :root {
+    --felt: #1f4d3a;
+    --felt-dark: #163a2b;
+    --ivory: #f4f1e6;
+    --walnut: #3c2a1e;
+    --gold: #c9a24b;
+    --pip: #26201a;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at center, var(--felt) 0%, var(--felt-dark) 100%);
+    font-family: 'Georgia', 'Times New Roman', serif;
+    color: var(--ivory);
+    overflow: hidden;
+  }
+
+  .tray {
+    background: var(--walnut);
+    border-radius: 24px;
+    padding: 48px 44px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), inset 0 2px 0 rgba(255,255,255,0.06);
+    border: 6px solid #2a1c13;
+    text-align: center;
+    max-width: 480px;
+  }
+
+  .title {
+    font-size: 14px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin: 0 0 24px;
+    font-weight: normal;
+  }
+
+  .stage {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 26px;
+  }
+
+  .die {
+    width: 78px;
+    height: 78px;
+    background: var(--ivory);
+    border-radius: 14px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(0,0,0,0.05);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 11px;
+  }
+
+  .die.rolling { animation: tumble 0.6s ease-out; }
+
+  @keyframes tumble {
+    0%   { transform: rotate(0deg) scale(1); }
+    25%  { transform: rotate(120deg) scale(1.1); }
+    50%  { transform: rotate(240deg) scale(0.92); }
+    75%  { transform: rotate(320deg) scale(1.05); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+
+  .pip {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--pip);
+    align-self: center;
+    justify-self: center;
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+
+  .pip.on { opacity: 1; transform: scale(1); }
+
+  .p1 { grid-area: 1 / 1; } .p2 { grid-area: 1 / 2; } .p3 { grid-area: 1 / 3; }
+  .p4 { grid-area: 2 / 1; } .p5 { grid-area: 2 / 2; } .p6 { grid-area: 2 / 3; }
+  .p7 { grid-area: 3 / 1; } .p8 { grid-area: 3 / 2; } .p9 { grid-area: 3 / 3; }
+
+  .sum {
+    font-size: 40px;
+    font-weight: bold;
+    color: var(--ivory);
+    margin: 0 0 4px;
+    letter-spacing: 1px;
+  }
+
+  .detail {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: rgba(244,241,230,0.55);
+    margin: 0 0 22px;
+    min-height: 16px;
+  }
+
+  button {
+    background: var(--gold);
+    color: var(--walnut);
+    border: none;
+    padding: 14px 36px;
+    font-size: 15px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    box-shadow: 0 6px 16px rgba(201,162,75,0.35);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(201,162,75,0.45); }
+  button:active { transform: translateY(0); }
+  button:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
+
+  .history {
+    margin-top: 22px;
+    font-size: 12px;
+    color: rgba(244,241,230,0.45);
+    letter-spacing: 1px;
+    min-height: 16px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .die.rolling { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="tray">
+  <p class="title">주사위 세 개 트레이</p>
+
+  <div class="stage">
+    <div class="die" id="die0">
+      <span class="pip p1"></span><span class="pip p2"></span><span class="pip p3"></span>
+      <span class="pip p4"></span><span class="pip p5"></span><span class="pip p6"></span>
+      <span class="pip p7"></span><span class="pip p8"></span><span class="pip p9"></span>
+    </div>
+    <div class="die" id="die1">
+      <span class="pip p1"></span><span class="pip p2"></span><span class="pip p3"></span>
+      <span class="pip p4"></span><span class="pip p5"></span><span class="pip p6"></span>
+      <span class="pip p7"></span><span class="pip p8"></span><span class="pip p9"></span>
+    </div>
+    <div class="die" id="die2">
+      <span class="pip p1"></span><span class="pip p2"></span><span class="pip p3"></span>
+      <span class="pip p4"></span><span class="pip p5"></span><span class="pip p6"></span>
+      <span class="pip p7"></span><span class="pip p8"></span><span class="pip p9"></span>
+    </div>
+  </div>
+
+  <p class="sum" id="sum">굴려보세요</p>
+  <p class="detail" id="detail"></p>
+
+  <button id="rollBtn">굴리기</button>
+
+  <p class="history" id="history"></p>
+</div>
+
+<script>
+  const PIP_MAP = {
+    1: [5],
+    2: [1, 9],
+    3: [1, 5, 9],
+    4: [1, 3, 7, 9],
+    5: [1, 3, 5, 7, 9],
+    6: [1, 3, 4, 6, 7, 9]
+  };
+
+  const dice = [
+    document.getElementById('die0'),
+    document.getElementById('die1'),
+    document.getElementById('die2')
+  ];
+  const rollBtn = document.getElementById('rollBtn');
+  const sumEl = document.getElementById('sum');
+  const detailEl = document.getElementById('detail');
+  const historyEl = document.getElementById('history');
+  const rolls = [];
+
+  function showFace(dieEl, n) {
+    const pips = dieEl.querySelectorAll('.pip');
+    pips.forEach(p => p.classList.remove('on'));
+    PIP_MAP[n].forEach(i => pips[i - 1].classList.add('on'));
+  }
+
+  function roll() {
+    rollBtn.disabled = true;
+    dice.forEach(d => {
+      d.classList.remove('rolling');
+      void d.offsetWidth;
+      d.classList.add('rolling');
+    });
+
+    let ticks = 0;
+    const flicker = setInterval(() => {
+      dice.forEach(d => showFace(d, 1 + Math.floor(Math.random() * 6)));
+      ticks++;
+      if (ticks > 6) clearInterval(flicker);
+    }, 70);
+
+    setTimeout(() => {
+      clearInterval(flicker);
+      const values = dice.map(() => 1 + Math.floor(Math.random() * 6));
+      dice.forEach((d, i) => showFace(d, values[i]));
+
+      const total = values.reduce((a, b) => a + b, 0);
+      sumEl.textContent = '합계 ' + total;
+      detailEl.textContent = values.join(' + ') + ' = ' + total;
+
+      rolls.push(total);
+      if (rolls.length > 8) rolls.shift();
+      historyEl.textContent = rolls.length > 1 ? '최근 기록: ' + rolls.join(' · ') : '';
+
+      rollBtn.disabled = false;
+    }, 620);
+  }
+
+  dice.forEach(d => showFace(d, 1));
+  rollBtn.addEventListener('click', roll);
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); roll(); }
+  });
+</script>
+
+</body>
+</html>

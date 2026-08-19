@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>윷 타워 디펜스 (Yut Tower Rush)</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --p1-color: #ef4444;
+            --p1-light: #fca5a5;
+            --p2-color: #3b82f6;
+            --p2-light: #93c5fd;
+            --accent: #f59e0b;
+            --text: #f8fafc;
+            --node-bg: #334155;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            margin: 0 0 10px 0;
+            color: var(--accent);
+            font-size: 1.8rem;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 20px;
+            max-width: 950px;
+            width: 100%;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* 윷판 스타일 */
+        .board-wrapper {
+            position: relative;
+        }
+
+        .board {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            background-color: #1e293b;
+            border: 4px solid #475569;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        /* 칸(노드) 및 타워 표시 */
+        .node {
+            position: absolute;
+            width: 44px;
+            height: 44px;
+            background-color: var(--node-bg);
+            border: 2px solid #64748b;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        .node.corner, .node.center {
+            width: 52px;
+            height: 52px;
+            border-color: var(--accent);
+            background-color: #475569;
+        }
+
+        /* 타워 소유자 및 레벨 스타일 */
+        .node.tower-p1 {
+            border-color: var(--p1-color) !important;
+            box-shadow: inset 0 0 10px var(--p1-color), 0 0 8px var(--p1-color);
+        }
+        .node.tower-p2 {
+            border-color: var(--p2-color) !important;
+            box-shadow: inset 0 0 10px var(--p2-color), 0 0 8px var(--p2-color);
+        }
+
+        .tower-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background-color: var(--accent);
+            color: #000;
+            font-size: 10px;
+            font-weight: bold;
+            border-radius: 10px;
+            padding: 1px 5px;
+            border: 1px solid #fff;
+        }
+
+        .node.selectable {
+            background-color: var(--accent) !important;
+            box-shadow: 0 0 15px var(--accent);
+            animation: pulse 0.8s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: translate(-50%, -50%) scale(1); }
+            to { transform: translate(-50%, -50%) scale(1.15); }
+        }
+
+        /* 말 스타일 */
+        .pieces-container {
+            display: flex;
+            gap: 2px;
+            z-index: 2;
+        }
+
+        .piece {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+            color: #fff;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.6);
+        }
+
+        .piece.p1 { background-color: var(--p1-color); }
+        .piece.p2 { background-color: var(--p2-color); }
+
+        /* 패널 및 버튼 */
+        .panel {
+            flex: 1;
+            min-width: 300px;
+            background-color: var(--panel-bg);
+            padding: 20px;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .status-box {
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            background-color: var(--bg-color);
+        }
+        .p1-turn { color: var(--p1-color); border: 2px solid var(--p1-color); }
+        .p2-turn { color: var(--p2-color); border: 2px solid var(--p2-color); }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            padding: 12px;
+            background-color: var(--bg-color);
+            border-radius: 10px;
+            font-size: 0.95rem;
+        }
+
+        .btn-throw {
+            padding: 14px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background-color: var(--accent);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #0f172a;
+            transition: all 0.2s;
+        }
+
+        .btn-throw:hover { filter: brightness(1.1); transform: translateY(-2px); }
+        .btn-throw:disabled { background-color: #475569; cursor: not-allowed; opacity: 0.5; transform: none; }
+
+        .yut-result {
+            font-size: 1.2rem;
+            text-align: center;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--bg-color);
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        .move-queue {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            min-height: 32px;
+        }
+
+        .move-chip {
+            padding: 6px 14px;
+            background-color: var(--accent);
+            color: #0f172a;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .move-chip.selected {
+            outline: 3px solid #fff;
+        }
+
+        .piece-select {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-piece {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #475569;
+            background: var(--bg-color);
+            color: var(--text);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-piece.selected {
+            border-color: var(--accent);
+            background: #334155;
+        }
+
+        .rules-card {
+            font-size: 0.82rem;
+            color: #94a3b8;
+            line-height: 1.5;
+            background-color: var(--bg-color);
+            padding: 12px;
+            border-radius: 10px;
+        }
+
+        .rules-card strong { color: var(--accent); }
+    </style>
+</head>
+<body>
+
+    <h1>🏰 윷 타워 디펜스</h1>
+
+    <div class="game-container">
+        <!-- 윷판 -->
+        <div class="board-wrapper">
+            <div class="board" id="board"></div>
+        </div>
+
+        <!-- 게임 정보 및 조작 패널 -->
+        <div class="panel">
+            <div id="statusBox" class="status-box p1-turn">플레이어 1 (레드) 차례</div>
+
+            <div class="score-board">
+                <div>P1 타워: <span id="p1TowerScore" style="color:var(--p1-color); font-weight:bold;">0</span> / 완주: <span id="p1Score" style="color:var(--p1-color); font-weight:bold;">0</span></div>
+                <div>P2 타워: <span id="p2TowerScore" style="color:var(--p2-color); font-weight:bold;">0</span> / 완주: <span id="p2Score" style="color:var(--p2-color); font-weight:bold;">0</span></div>
+            </div>
+
+            <button id="throwBtn" class="btn-throw" onclick="throwYut()">윷 던지기!</button>
+
+            <div>
+                <small style="color:#94a3b8;">남은 이동 기회:</small>
+                <div id="moveQueue" class="move-queue"></div>
+            </div>
+
+            <div class="yut-result" id="yutResult">윷을 던져주세요!</div>
+
+            <div>
+                <small style="color:#94a3b8;">움직일 말 선택:</small>
+                <div class="piece-select">
+                    <button id="pBtn1" class="btn-piece selected" onclick="selectPiece(0)">말 1</button>
+                    <button id="pBtn2" class="btn-piece" onclick="selectPiece(1)">말 2</button>
+                </div>
+            </div>
+
+            <div class="rules-card">
+                <strong>⚡ 타워 디펜스 핵심 규칙:</strong><br>
+                • <strong>타워 건설:</strong> 말이 지나가거나 멈춘 자리에 타워 생성/강화.<br>
+                • <strong>내 타워 통과:</strong> 부스터! (이동 칸수 +1 추가 지원)<br>
+                • <strong>상대 타워 통과:</strong> 감옥! (이동 정지 후 타워 1레벨 깎음)<br>
+                • <strong>빽도:</strong> 뒤로 1칸 이동하며 지나친 상대 타워 즉시 파괴!
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 윷판 좌표 정의 ---
+        const nodePositions = {
+            1:  { x: 360, y: 290 }, 2: { x: 360, y: 220 }, 3: { x: 360, y: 150 }, 4: { x: 360, y: 80 },
+            5:  { x: 360, y: 20 },  // 우상 코너
+            6:  { x: 290, y: 20 }, 7: { x: 220, y: 20 }, 8: { x: 150, y: 20 }, 9: { x: 80, y: 20 },
+            10: { x: 20, y: 20 },   // 좌상 코너
+            11: { x: 20, y: 80 }, 12: { x: 20, y: 150 }, 13: { x: 20, y: 220 }, 14: { x: 20, y: 290 },
+            15: { x: 20, y: 380 },  // 좌하 코너
+            16: { x: 80, y: 380 }, 17: { x: 150, y: 380 }, 18: { x: 220, y: 380 }, 19: { x: 290, y: 380 },
+            20: { x: 360, y: 380 }, // 출발/도착점
+            // 대각선 경로
+            21: { x: 290, y: 80 }, 22: { x: 220, y: 150 },
+            23: { x: 190, y: 200 }, // 중앙
+            24: { x: 130, y: 260 }, 25: { x: 70, y: 320 },
+            26: { x: 80, y: 80 },  27: { x: 150, y: 150 },
+            28: { x: 230, y: 260 }, 29: { x: 290, y: 320 }
+        };
+
+        const YUT_TYPES = {
+            "-1": { name: "빽도", steps: -1 },
+            1: { name: "도", steps: 1 },
+            2: { name: "개", steps: 2 },
+            3: { name: "걸", steps: 3 },
+            4: { name: "윷", steps: 4 },
+            5: { name: "모", steps: 5 }
+        };
+
+        // 게임 상태
+        let turn = 1; // 1 or 2
+        let scores = { 1: 0, 2: 0 };
+        let pieces = {
+            1: [{ pos: 0, count: 1, finished: false }, { pos: 0, count: 1, finished: false }],
+            2: [{ pos: 0, count: 1, finished: false }, { pos: 0, count: 1, finished: false }]
+        };
+        // 타워 정보: { owner: 1|2, level: 1~3 }
+        let towers = {};
+
+        let moveQueue = [];
+        let selectedPieceIdx = 0;
+        let selectedMoveIdx = null;
+        let canThrow = true;
+
+        // 보드 초기화
+        function initBoard() {
+            const boardEl = document.getElementById('board');
+            boardEl.innerHTML = '';
+
+            for (let id in nodePositions) {
+                const pos = nodePositions[id];
+                const node = document.createElement('div');
+                node.className = 'node';
+                if ([5, 10, 15, 20].includes(Number(id))) node.classList.add('corner');
+                if (id == 23) node.classList.add('center');
+
+                node.style.left = pos.x + 'px';
+                node.style.top = pos.y + 'px';
+                node.id = `node-${id}`;
+                node.onclick = () => onNodeClick(Number(id));
+                boardEl.appendChild(node);
+            }
+            renderBoard();
+        }
+
+        // 화면 렌더링 (말 & 타워)
+        function renderBoard() {
+            // 노드 상태 및 타워/말 초기화
+            document.querySelectorAll('.node').forEach(n => {
+                n.className = 'node';
+                const id = n.id.replace('node-', '');
+                if ([5, 10, 15, 20].includes(Number(id))) n.classList.add('corner');
+                if (id == 23) n.classList.add('center');
+                n.innerHTML = '';
+            });
+
+            // 1. 타워 표시
+            let towerCounts = { 1: 0, 2: 0 };
+            for (let nodeId in towers) {
+                const tower = towers[nodeId];
+                if (!tower) continue;
+                const node = document.getElementById(`node-${nodeId}`);
+                if (node) {
+                    node.classList.add(`tower-p${tower.owner}`);
+                    const badge = document.createElement('div');
+                    badge.className = 'tower-badge';
+                    badge.innerText = `L${tower.level}`;
+                    node.appendChild(badge);
+                    towerCounts[tower.owner] += tower.level;
+                }
+            }
+
+            document.getElementById('p1TowerScore').innerText = towerCounts[1];
+            document.getElementById('p2TowerScore').innerText = towerCounts[2];
+
+            // 2. 말 표시
+            [1, 2].forEach(p => {
+                pieces[p].forEach((piece, idx) => {
+                    if (piece.finished || piece.pos === 0) return;
+
+                    const node = document.getElementById(`node-${piece.pos}`);
+                    if (node) {
+                        let pContainer = node.querySelector('.pieces-container');
+                        if (!pContainer) {
+                            pContainer = document.createElement('div');
+                            pContainer.className = 'pieces-container';
+                            node.appendChild(pContainer);
+                        }
+                        const pieceEl = document.createElement('div');
+                        pieceEl.className = `piece p${p}`;
+                        pieceEl.innerText = piece.count > 1 ? piece.count : (idx + 1);
+                        pContainer.appendChild(pieceEl);
+                    }
+                });
+            });
+        }
+
+        // 윷 던지기
+        function throwYut() {
+            if (!canThrow) return;
+
+            const rand = Math.random();
+            let resultKey = 1;
+            if (rand < 0.08) resultKey = -1;      // 빽도 (8%)
+            else if (rand < 0.32) resultKey = 1; // 도 (24%)
+            else if (rand < 0.60) resultKey = 2; // 개 (28%)
+            else if (rand < 0.80) resultKey = 3; // 걸 (20%)
+            else if (rand < 0.92) resultKey = 4; // 윷 (12%)
+            else resultKey = 5;                  // 모 (8%)
+
+            const result = YUT_TYPES[resultKey];
+            moveQueue.push(result);
+
+            document.getElementById('yutResult').innerText = `결과: [${result.name}] (${result.steps > 0 ? result.steps + '칸' : '뒤로 1칸'})`;
+
+            // 윷이나 모가 아니면 연속 던지기 차단
+            if (resultKey !== 4 && resultKey !== 5) {
+                canThrow = false;
+                document.getElementById('throwBtn').disabled = true;
+            }
+
+            updateQueueUI();
+            highlightPossibleMoves();
+        }
+
+        function updateQueueUI() {
+            const container = document.getElementById('moveQueue');
+            container.innerHTML = '';
+            moveQueue.forEach((m, idx) => {
+                const chip = document.createElement('div');
+                chip.className = `move-chip ${selectedMoveIdx === idx ? 'selected' : ''}`;
+                chip.innerText = m.name;
+                chip.onclick = () => {
+                    selectedMoveIdx = idx;
+                    updateQueueUI();
+                    highlightPossibleMoves();
+                };
+                container.appendChild(chip);
+            });
+
+            if (selectedMoveIdx === null && moveQueue.length > 0) {
+                selectedMoveIdx = 0;
+                updateQueueUI();
+            }
+        }
+
+        function selectPiece(idx) {
+            selectedPieceIdx = idx;
+            document.getElementById('pBtn1').classList.toggle('selected', idx === 0);
+            document.getElementById('pBtn2').classList.toggle('selected', idx === 1);
+            highlightPossibleMoves();
+        }
+
+        // 다음 1칸 위치 구하기
+        function getNextStep(pos) {
+            if (pos === 0) return 1;
+            if (pos === 22) return 23;
+            if (pos === 25) return 15;
+            if (pos === 27) return 23;
+            if (pos === 29) return 20;
+            if (pos === 20) return 99; // 완주
+            return pos + 1;
+        }
+
+        // 경로 시뮬레이션 및 타워 상호작용 계산
+        function calculatePath(startPos, steps) {
+            let path = [];
+            let curr = startPos;
+            let enemy = turn === 1 ? 2 : 1;
+
+            // 빽도 처리
+            if (steps === -1) {
+                if (curr === 0) return { target: 0, path: [] };
+                let prev = curr - 1;
+                if (curr === 1) prev = 20;
+                if (curr === 21) prev = 5;
+                if (curr === 26) prev = 10;
+                return { target: prev, path: [prev], isBackDo: true };
+            }
+
+            let remainSteps = steps;
+
+            while (remainSteps > 0 && curr !== 99) {
+                // 갈림길 처리 (출발 칸 기준)
+                if (path.length === 0) {
+                    if (curr === 5) curr = 21;
+                    else if (curr === 10) curr = 26;
+                    else if (curr === 23) curr = 28;
+                    else curr = getNextStep(curr);
+                } else {
+                    curr = getNextStep(curr);
+                }
+
+                path.push(curr);
+                remainSteps--;
+
+                if (curr === 99) break;
+
+                // 타워 상호작용
+                const t = towers[curr];
+                if (t) {
+                    if (t.owner === turn) {
+                        // 내 타워: 부스터 발동 (+1칸)
+                        remainSteps++;
+                    } else if (t.owner === enemy && remainSteps > 0) {
+                        // 상대 타워 통과: 이동 강제 정지 (감옥)
+                        break;
+                    }
+                }
+            }
+
+            return { target: curr, path: path, isBackDo: false };
+        }
+
+        function highlightPossibleMoves() {
+            document.querySelectorAll('.node').forEach(n => n.classList.remove('selectable'));
+
+            if (moveQueue.length === 0 || selectedMoveIdx === null) return;
+
+            const piece = pieces[turn][selectedPieceIdx];
+            if (piece.finished) return;
+
+            const steps = moveQueue[selectedMoveIdx].steps;
+            const res = calculatePath(piece.pos, steps);
+
+            if (res.target !== 0 && res.target !== 99) {
+                const targetNode = document.getElementById(`node-${res.target}`);
+                if (targetNode) targetNode.classList.add('selectable');
+            }
+        }
+
+        function onNodeClick(nodeId) {
+            if (moveQueue.length === 0 || selectedMoveIdx === null) return;
+
+            const piece = pieces[turn][selectedPieceIdx];
+            if (piece.finished) return;
+
+            const steps = moveQueue[selectedMoveIdx].steps;
+            const res = calculatePath(piece.pos, steps);
+
+            if (nodeId === res.target) {
+                executeMove(piece, res);
+            }
+        }
+
+        // 실제 이동 및 타워/말 처리
+        function executeMove(piece, moveRes) {
+            moveQueue.splice(selectedMoveIdx, 1);
+            selectedMoveIdx = moveQueue.length > 0 ? 0 : null;
+
+            const { target, path, isBackDo } = moveRes;
+
+            // 1. 빽도로 상대 타워 파괴
+            if (isBackDo) {
+                if (towers[target] && towers[target].owner !== turn) {
+                    delete towers[target];
+                    alert("💥 빽도로 상대 타워를 파괴했습니다!");
+                }
+            } else {
+                // 2. 지난 경로에 타워 건설/강화 및 상대 타워 내구성 감쇄
+                path.forEach(nodeId => {
+                    if (nodeId === 99) return;
+
+                    const t = towers[nodeId];
+                    if (!t) {
+                        // 빈 칸에 내 Level 1 타워 건설
+                        towers[nodeId] = { owner: turn, level: 1 };
+                    } else if (t.owner === turn) {
+                        // 내 타워 강화 (최대 Level 3)
+                        if (t.level < 3) t.level++;
+                    } else {
+                        // 상대 타워 타격 (레벨 감소)
+                        t.level--;
+                        if (t.level <= 0) {
+                            delete towers[nodeId]; // 파괴
+                        }
+                    }
+                });
+            }
+
+            // 3. 말 위치 이동
+            if (target === 99) {
+                piece.finished = true;
+                scores[turn] += piece.count;
+                document.getElementById(`p${turn}Score`).innerText = scores[turn];
+                alert(`🎉 플레이어 ${turn}의 말이 완주했습니다!`);
+
+                if (scores[turn] >= 2) {
+                    alert(`🏆 플레이어 ${turn} 최종 승리! (모든 말 완주)`);
+                    resetGame();
+                    return;
+                }
+            } else {
+                piece.pos = target;
+
+                // 말 잡기 처리
+                const enemy = turn === 1 ? 2 : 1;
+                let caught = false;
+
+                pieces[enemy].forEach(ePiece => {
+                    if (!ePiece.finished && ePiece.pos === target) {
+                        ePiece.pos = 0;
+                        ePiece.count = 1;
+                        caught = true;
+                    }
+                });
+
+                if (caught) {
+                    alert(`⚡ 상대 말을 잡았습니다! 기회 1회 추가!`);
+                    canThrow = true;
+                    document.getElementById('throwBtn').disabled = false;
+                }
+
+                // 말 업기 처리
+                pieces[turn].forEach((otherPiece, idx) => {
+                    if (idx !== selectedPieceIdx && !otherPiece.finished && otherPiece.pos === target) {
+                        piece.count += otherPiece.count;
+                        otherPiece.finished = true;
+                    }
+                });
+            }
+
+            renderBoard();
+            updateQueueUI();
+
+            if (moveQueue.length === 0 && !canThrow) {
+                switchTurn();
+            } else {
+                highlightPossibleMoves();
+            }
+        }
+
+        function switchTurn() {
+            turn = turn === 1 ? 2 : 1;
+            canThrow = true;
+            document.getElementById('throwBtn').disabled = false;
+
+            const statusEl = document.getElementById('statusBox');
+            statusEl.innerText = `플레이어 ${turn} (${turn === 1 ? '레드' : '블루'}) 차례`;
+            statusEl.className = `status-box p${turn}-turn`;
+            document.getElementById('yutResult').innerText = "윷을 던져주세요!";
+
+            if (pieces[turn][0].finished) selectPiece(1);
+            else selectPiece(0);
+        }
+
+        function resetGame() {
+            turn = 1;
+            scores = { 1: 0, 2: 0 };
+            pieces = {
+                1: [{ pos: 0, count: 1, finished: false }, { pos: 0, count: 1, finished: false }],
+                2: [{ pos: 0, count: 1, finished: false }, { pos: 0, count: 1, finished: false }]
+            };
+            towers = {};
+            moveQueue = [];
+            selectedMoveIdx = null;
+            canThrow = true;
+
+            document.getElementById('p1Score').innerText = '0';
+            document.getElementById('p2Score').innerText = '0';
+            document.getElementById('throwBtn').disabled = false;
+            switchTurn();
+            renderBoard();
+        }
+
+        initBoard();
+    </script>
+</body>
+</html>

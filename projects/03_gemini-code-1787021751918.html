@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>포춘쿠키 로또 브레이커 🥠</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #f4eee0;
+            font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            padding: 30px;
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            font-size: 24px;
+            color: #d97706;
+            margin-bottom: 10px;
+        }
+
+        p.subtitle {
+            font-size: 14px;
+            color: #78716c;
+            margin-bottom: 30px;
+        }
+
+        /* 포춘쿠키 디자인 영역 */
+        .cookie-box {
+            font-size: 100px;
+            cursor: pointer;
+            transition: transform 0.2s, filter 0.2s;
+            user-select: none;
+            margin: 20px 0;
+        }
+
+        .cookie-box:hover {
+            transform: scale(1.1) rotate(5deg);
+            filter: drop-shadow(0 5px 10px rgba(217, 119, 6, 0.3));
+        }
+
+        .cookie-box:active {
+            transform: scale(0.95);
+        }
+
+        /* 결과 카드 영역 */
+        .result-box {
+            display: none;
+            margin-top: 20px;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fortune-text {
+            font-size: 15px;
+            font-weight: bold;
+            color: #b45309;
+            background: #fef3c7;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .lotto-numbers {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .ball {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 16px;
+            box-shadow: inset 0 -3px 5px rgba(0,0,0,0.2);
+        }
+
+        /* 로또 번호 공 색상 분배 (1~45) */
+        .ball-1 { background-color: #fbc02d; color: #333; } /* 1~10 노란색 */
+        .ball-2 { background-color: #0288d1; } /* 11~20 파란색 */
+        .ball-3 { background-color: #e53935; } /* 21~30 빨간색 */
+        .ball-4 { background-color: #757575; } /* 31~40 회색 */
+        .ball-5 { background-color: #43a047; } /* 41~45 초록색 */
+
+        /* 다시 하기 버튼 */
+        .btn {
+            background-color: #d97706;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #b45309;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🥠 포춘쿠키 로또 브레이커</h1>
+        <p class="subtitle">쿠키를 클릭해서 바삭하게 깨부수고 행운의 번호를 확인하세요!</p>
+
+        <!-- 쿠키 선택 화면 -->
+        <div id="interactiveArea">
+            <div class="cookie-box" onclick="breakCookie()" title="클릭해서 깨기!">🥠</div>
+            <p style="font-size: 13px; color: #a8a29e;">쿠키를 터치해 보세요!</p>
+        </div>
+
+        <!-- 결과 출력 화면 -->
+        <div id="resultArea" class="result-box">
+            <div class="fortune-text" id="fortuneText">"오늘 운세 메시지가 여기에 표시됩니다."</div>
+            <div class="lotto-numbers" id="lottoContainer">
+                <!-- 자바스크립트로 공이 생성되는 자리 -->
+            </div>
+            <button class="btn" onclick="resetCookie()">다른 쿠키 깨기</button>
+        </div>
+    </div>
+
+    <script>
+        // 유머러스한 한 줄 운세 리스트
+        const fortunes = [
+            "오늘 길 가다가 우연히 맛있는 냄새를 맡게 될 것입니다. 그게 당신의 행운입니다.",
+            "지나간 버스를 아쉬워하지 마세요. 곧 타고 갈 리무진이 오고 있습니다.",
+            "오늘 하루 당신의 직관은 100% 정답입니다. 이 번호를 믿어보세요!",
+            "커피를 마시다가 우연히 마주친 숫자나 시간이 당신을 부를지도 모릅니다.",
+            "고양이가 당신을 쳐다본다면, 그것은 행운의 전조입니다.",
+            "뜻밖의 수입이 생길 수 있습니다. 물론 로또 당첨이라면 더 좋겠죠?",
+            "오늘의 기운은 최고조입니다. 가벼운 마음으로 도전하세요!"
+        ];
+
+        function breakCookie() {
+            // 1. 랜덤 운세 선택
+            const randomFortune = fortunes[Math.floor(Math.random() * fortunes.length)];
+            document.getElementById("fortuneText").innerText = `"${randomFortune}"`;
+
+            // 2. 로또 번호 6개 생성 (1~45 중복 없이)
+            const numbers = generateLottoNumbers();
+
+            // 3. 로또 번호 HTML 생성
+            const container = document.getElementById("lottoContainer");
+            container.innerHTML = ""; // 초기화
+
+            numbers.forEach(num => {
+                const ball = document.createElement("div");
+                ball.className = `ball ${getBallColorClass(num)}`;
+                ball.innerText = num;
+                container.appendChild(ball);
+            });
+
+            // 4. 화면 전환 (쿠키 숨기고 결과 보여주기)
+            document.getElementById("interactiveArea").style.display = "none";
+            document.getElementById("resultArea").style.display = "block";
+        }
+
+        // 1~45 사이의 중복 없는 랜덤 번호 6개 뽑기 + 오름차순 정렬
+        function generateLottoNumbers() {
+            const nums = [];
+            while(nums.length < 6) {
+                const randomNum = Math.floor(Math.random() * 45) + 1;
+                if(!nums.includes(randomNum)) {
+                    nums.push(randomNum);
+                }
+            }
+            return nums.sort((a, b) => a - b);
+        }
+
+        // 로또 공 색상 클래스 지정 함수
+        function getBallColorClass(num) {
+            if (num <= 10) return "ball-1";
+            if (num <= 20) return "ball-2";
+            if (num <= 30) return "ball-3";
+            if (num <= 40) return "ball-4";
+            return "ball-5";
+        }
+
+        // 초기 화면으로 돌리기
+        function resetCookie() {
+            document.getElementById("resultArea").style.display = "none";
+            document.getElementById("interactiveArea").style.display = "block";
+        }
+    </script>
+
+</body>
+</html>

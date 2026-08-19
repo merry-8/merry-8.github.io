@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>포커페이스 가위바위보</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e1e2f, #2b2b45);
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: #2d2d44;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 {
+            color: #f39c12;
+            margin-bottom: 10px;
+        }
+        .score-board {
+            font-size: 1.2rem;
+            margin: 20px 0;
+            background: #1f1f2e;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .rules {
+            font-size: 0.9rem;
+            color: #b0b0c3;
+            background: #242438;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        .section {
+            margin: 20px 0;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            font-size: 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        button.selected {
+            background-color: #e74c3c;
+            font-weight: bold;
+        }
+        .hidden {
+            display: none;
+        }
+        #log {
+            background: #1a1a24;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: left;
+            margin-top: 20px;
+            max-height: 150px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🃏 포커페이스 가위바위보</h1>
+    <div class="score-board">
+        스코어 - 나: <span id="p-score">0</span>점 vs 컴퓨터: <span id="c-score">0</span>점 (목표: 3점)
+    </div>
+
+    <div class="rules" id="rules-box">
+        <strong>[게임 규칙]</strong><br>
+        1. 내 진짜 패를 고릅니다.<br>
+        2. 컴퓨터에게 속일 '거짓말(선언)'을 고릅니다.<br>
+        3. 컴퓨터의 선언을 믿을지(Y) 의심할지(N) 선택하세요!
+    </div>
+
+    <!-- 1단계: 진짜 패 선택 -->
+    <div id="step-1" class="section">
+        <h3>1단계: 내 진짜 패를 선택하세요</h3>
+        <button onclick="selectReal(1)">✌️ 가위</button>
+        <button onclick="selectReal(2)">✊ 바위</button>
+        <button onclick="selectReal(3)">🖐️ 보</button>
+    </div>
+
+    <!-- 2단계: 거짓말 선언 -->
+    <div id="step-2" class="section hidden">
+        <h3>2단계: 컴퓨터에게 할 선언(거짓말 가능)</h3>
+        <p id="real-choice-text"></p>
+        <button onclick="selectClaim(1)">✌️ 가위로 선언</button>
+        <button onclick="selectClaim(2)">✊ 바위로 선언</button>
+        <button onclick="selectClaim(3)">🖐️ 보로 선언</button>
+    </div>
+
+    <!-- 3단계: 믿을지 여부 선택 -->
+    <div id="step-3" class="section hidden">
+        <h3>3단계: 심리전 선택</h3>
+        <p id="computer-taunt" style="color: #f1c40f; font-weight: bold;"></p>
+        <p>컴퓨터의 말을 믿으시겠습니까?</p>
+        <button onclick="resolveRound(true)" style="background-color: #2ecc71;">믿는다 (Y)</button>
+        <button onclick="resolveRound(false)" style="background-color: #e67e22;">의심한다 (N)</button>
+    </div>
+
+    <!-- 게임 로그 및 결과 -->
+    <div id="log">게임을 시작합니다. 1단계를 진행주세요!</div>
+</div>
+
+<script>
+    const choices = {1: "가위", 2: "바위", 3: "보"};
+    let playerScore = 0;
+    let computerScore = 0;
+    
+    let pReal = 0;
+    let pClaim = 0;
+    let cReal = 0;
+    let cClaim = 0;
+
+    function logMessage(msg) {
+        const logDiv = document.getElementById("log");
+        logDiv.innerHTML += "<br>" + msg;
+        logDiv.scrollTop = logDiv.scrollHeight;
+    }
+
+    function selectReal(val) {
+        pReal = val;
+        document.getElementById("step-1").classList.add("hidden");
+        document.getElementById("step-2").classList.remove("hidden");
+        document.getElementById("real-choice-text").innerText = `내 진짜 패: [ ${choices[val]} ] (어떤 패를 냈다고 속이시겠습니까?)`;
+    }
+
+    function selectClaim(val) {
+        pClaim = val;
+        
+        // 컴퓨터 패 및 선언 생성
+        cReal = Math.floor(Math.random() * 3) + 1;
+        // 컴퓨터도 일정 확률로 진짜를 말하거나 거짓말을 함
+        cClaim = Math.random() < 0.5 ? cReal : (Math.floor(Math.random() * 3) + 1);
+
+        document.getElementById("step-2").classList.add("hidden");
+        document.getElementById("step-3").classList.remove("hidden");
+        document.getElementById("computer-taunt").innerText = `🤖 컴퓨터의 선언: "야, 나 ${choices[cClaim]} 냈거든?"`;
+    }
+
+    function resolveRound(trust) {
+        let battleP = pReal;
+        let battleC = trust ? cClaim : cReal;
+
+        let resultText = `<br>--- [라운드 결과] ---<br>`;
+        resultText += `• 내 진짜: ${choices[pReal]} (선언: ${choices[pClaim]})<br>`;
+        resultText += `• 컴퓨터 진짜: ${choices[cReal]} (선언: ${choices[cClaim]})<br>`;
+        
+        if (trust) {
+            resultText += `👉 컴퓨터의 말을 <strong>믿었습니다!</strong> (내 진짜 패 vs 컴퓨터의 선언)<br>`;
+        } else {
+            resultText += `👉 컴퓨터의 말을 <strong>의심했습니다!</strong> (순수 진짜 패 대결)<br>`;
+        }
+
+        // 승패 판정 (1: 가위, 2: 바위, 3: 보)
+        // (A - B) % 3 == 2 이면 A 승리
+        let diff = (battleP - battleC) % 3;
+
+        if (battleP === battleC) {
+            resultText += `결과: 🤝 <strong>무승부!</strong>`;
+        } else if (diff === 2) {
+            resultText += `결과: 🎉 <strong>이번 라운드 승리! (+1점)</strong>`;
+            playerScore++;
+        } else {
+            resultText += `결과: 😢 <strong>이번 라운드 패배... (컴퓨터 +1점)</strong>`;
+            computerScore++;
+        }
+
+        document.getElementById("p-score").innerText = playerScore;
+        document.getElementById("c-score").innerText = computerScore;
+        logMessage(resultText);
+
+        // 승리 조건 확인
+        if (playerScore >= 3 || computerScore >= 3) {
+            if (playerScore > computerScore) {
+                logMessage("<br>🏆 <strong>[게임 승리] 최종 심리전 승리! 축하합니다!</strong>");
+            } else {
+                logMessage("<br>💀 <strong>[게임 패배] 컴퓨터의 포커페이스에 완전히 말렸습니다...</strong>");
+            }
+            document.getElementById("step-3").classList.add("hidden");
+            // 재시작 버튼 추가 가능
+            let container = document.querySelector(".container");
+            let restartBtn = document.createElement("button");
+            restartBtn.innerText = "게임 다시 시작";
+            restartBtn.style.marginTop = "20px";
+            restartBtn.style.backgroundColor = "#27ae60";
+            restartBtn.onclick = () => location.reload();
+            container.appendChild(restartBtn);
+            return;
+        }
+
+        // 다음 라운드 준비
+        document.getElementById("step-3").classList.add("hidden");
+        document.getElementById("step-1").classList.remove("hidden");
+    }
+</script>
+
+</body>
+</html>

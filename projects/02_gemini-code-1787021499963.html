@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>치킨 주사위 게임</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+            text-align: center;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: white;
+            max-width: 450px;
+            width: 100%;
+            margin: auto;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .score-box {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #34495e;
+        }
+        #status {
+            font-size: 1.1rem;
+            color: #e67e22;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .die {
+            font-size: 6rem;
+            margin: 15px 0;
+            min-height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .temp-score {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: #7f8c8d;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+        button {
+            padding: 12px 25px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        button:disabled {
+            background: #bdc3c7 !important;
+            cursor: not-allowed;
+        }
+        #roll-btn { background: #3498db; }
+        #stop-btn { background: #e67e22; }
+        .log {
+            margin-top: 25px;
+            height: 120px;
+            overflow-y: auto;
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            text-align: left;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎲 치킨 주사위</h1>
+    <p style="font-size: 0.9rem; color: #7f8c8d; margin-top:0;">먼저 50점을 달성하는 사람이 승리!</p>
+    
+    <div class="score-box">
+        <div>내 점수: <span id="p-total" style="color: #3498db;">0</span></div>
+        <div>컴퓨터 점수: <span id="c-total" style="color: #e74c3c;">0</span></div>
+    </div>
+    
+    <div id="status">당신의 턴입니다!</div>
+    <div class="die" id="die">🎲</div>
+    <div class="temp-score">현재 턴 누적 점수: <span id="temp-score" style="font-weight:bold; color:#2c3e50;">0</span>점</div>
+    
+    <div class="controls">
+        <button id="roll-btn" onclick="rollDie()">굴리기</button>
+        <button id="stop-btn" onclick="stopTurn()">멈추기</button>
+    </div>
+    
+    <div class="log" id="log">게임 시작! 주사위를 굴려 점수를 쌓으세요. (1이 나오면 0점)</div>
+</div>
+
+<script>
+    let pTotal = 0, cTotal = 0, tempScore = 0;
+    let isPlayerTurn = true;
+    const targetScore = 50;
+
+    function log(msg) {
+        const logDiv = document.getElementById("log");
+        logDiv.innerHTML = msg + "<br>" + logDiv.innerHTML;
+    }
+
+    function rollDie() {
+        if (!isPlayerTurn) return;
+        
+        let roll = Math.floor(Math.random() * 6) + 1;
+        const diceFaces = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+        document.getElementById("die").innerText = diceFaces[roll];
+        
+        if (roll === 1) {
+            log(`❌ 앗! 1이 나왔습니다! 이번 턴 점수가 날아갑니다.`);
+            tempScore = 0;
+            updateUI();
+            endPlayerTurn();
+        } else {
+            tempScore += roll;
+            log(`주사위 [${roll}] 나왔습니다. (현재 턴 누적: ${tempScore}점)`);
+            updateUI();
+        }
+    }
+
+    function stopTurn() {
+        if (!isPlayerTurn || tempScore === 0) return;
+        
+        pTotal += tempScore;
+        log(`✨ 스톱! 안전하게 ${tempScore}점을 획득했습니다.`);
+        tempScore = 0;
+        updateUI();
+        
+        if (checkWin()) return;
+        endPlayerTurn();
+    }
+
+    function updateUI() {
+        document.getElementById("p-total").innerText = pTotal;
+        document.getElementById("c-total").innerText = cTotal;
+        document.getElementById("temp-score").innerText = tempScore;
+    }
+
+    function endPlayerTurn() {
+        isPlayerTurn = false;
+        document.getElementById("roll-btn").disabled = true;
+        document.getElementById("stop-btn").disabled = true;
+        document.getElementById("status").innerText = "컴퓨터의 턴입니다...";
+        
+        setTimeout(computerTurn, 1200);
+    }
+
+    function computerTurn() {
+        let cTemp = 0;
+        let cLog = "";
+        
+        // 컴퓨터의 전략: 12점 이상이 되거나 1이 나올 때까지 계속 굴림
+        let rollCount = 0;
+        while (cTemp < 12) {
+            let roll = Math.floor(Math.random() * 6) + 1;
+            rollCount++;
+            if (roll === 1) {
+                cTemp = 0;
+                cLog = "컴퓨터가 1을 뽑아 자멸했습니다! (0점)";
+                break;
+            }
+            cTemp += roll;
+            // 너무 무한 루프 도는 것 방지용 안전장치 (최대 5번 던지면 스톱)
+            if (rollCount >= 5) break;
+        }
+        
+        if (cTemp > 0) {
+            cTotal += cTemp;
+            cLog = `컴퓨터가 안전하게 멈춰서 ${cTemp}점을 얻었습니다.`;
+        }
+        
+        log(cLog);
+        updateUI();
+        
+        if (checkWin()) return;
+
+        // 플레이어 턴으로 복구
+        isPlayerTurn = true;
+        document.getElementById("roll-btn").disabled = false;
+        document.getElementById("stop-btn").disabled = false;
+        document.getElementById("status").innerText = "당신의 턴입니다!";
+    }
+
+    function checkWin() {
+        if (pTotal >= targetScore) {
+            log("🏆 <strong>[축하합니다! 당신의 승리입니다!]</strong>");
+            document.getElementById("status").innerText = "게임 종료 (플레이어 승리)";
+            lockGame();
+            return true;
+        } else if (cTotal >= targetScore) {
+            log("💀 <strong>[아쉽습니다! 컴퓨터의 승리입니다.]</strong>");
+            document.getElementById("status").innerText = "게임 종료 (컴퓨터 승리)";
+            lockGame();
+            return true;
+        }
+        return false;
+    }
+
+    function lockGame() {
+        document.getElementById("roll-btn").disabled = true;
+        document.getElementById("stop-btn").disabled = true;
+        
+        // 다시 시작 버튼 생성
+        let container = document.querySelector(".container");
+        let restartBtn = document.createElement("button");
+        restartBtn.innerText = "게임 다시하기";
+        restartBtn.style.marginTop = "15px";
+        restartBtn.style.backgroundColor = "#27ae60";
+        restartBtn.style.width = "100%";
+        restartBtn.onclick = () => location.reload();
+        container.appendChild(restartBtn);
+    }
+</script>
+
+</body>
+</html>
